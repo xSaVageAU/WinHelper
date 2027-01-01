@@ -72,7 +72,7 @@ public sealed class Page : StackPanel
             page.Note(answer.Confidence == Confidence.Likely ? "I'm fairly sure about this, but not certain." : "I'm not certain about this one.");
         page.Steps(answer.Steps);
 
-        if (answer.Fix is { } fix) page.Button($"Fix it for me: {fix.Title}", () => onFix(fix), main: true);
+        if (answer.Fix is { } fix) page.Button($"Do it for me: {fix.Title}", () => onFix(fix), main: true);
         if (answer.NeedsHelper)
             page.Button($"Make a report for {helper}", onReport, main: answer.Fix is null);
         if (answer.Steps.Count > 0) page.Button("That sorted it", onHelped);

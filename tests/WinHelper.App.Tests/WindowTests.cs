@@ -42,7 +42,7 @@ public class WindowTests
         await Press(window, "Not sure");
         await Find(window, "Make a report for Sam", inPage: true);
         await Shot(window, "5-answer");
-        await Press(window, "Fix it for me: Pause updates for 2 weeks");
+        await Press(window, "Do it for me: Pause updates for 2 weeks");
         await Shot(window, "6-confirm");
         await Press(window, "Yes, do it");
         await Find(window, "Undo it");
@@ -127,7 +127,7 @@ public class WindowTests
         {
             var area = new Rect(0, 0, content.ActualWidth, content.ActualHeight);
             draw.DrawRectangle(window.Background, null, area);
-            draw.DrawRectangle(new VisualBrush(content), null, area);
+            draw.DrawRectangle(new VisualBrush(content) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = area }, null, area);
         }
         picture.Render(visual);
         var png = new PngBitmapEncoder { Frames = { BitmapFrame.Create(picture) } };

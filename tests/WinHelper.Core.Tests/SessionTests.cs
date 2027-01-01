@@ -11,7 +11,30 @@ public class SessionTests
     private readonly FakeCheck _check = new("storage", "C: has space. File C:\\Users\\bobby\\x.txt");
     private readonly FakeFix _fix = new("pause_updates");
 
-    private HelperSession Session() => new(_ai, [_check], [_fix], _ui, new Redactor("bobby"), new HelperConfig { HelperName = "Sam" });
+    private readonly History _history = new(Path.Combine(Path.GetTempPath(), "winhelper-tests", Guid.NewGuid().ToString("N"), "history.txt"));
+
+    private HelperSession Session(params ICheck[] more) =>
+        new(_ai, [_check, .. more], [_fix], _ui, new Redactor("bobby"), new HelperConfig { HelperName = "Sam" }, _history);
+
+    [Fact]
+    public async Task Remembers_what_was_tried_last_time()
+    {
+        Session().RecordFix(_fix, new FixResult(true, "Paused."));
+        _ai.Calls(("show_answer", Answer()));
+        var later = Session();
+        await later.SendAsync("it's back", default);
+
+        Assert.Contains("Ran the fix pause_updates. It finished.", _ai.Requests[0].ToJsonString());
+        Assert.Contains("Ran the fix pause_updates. It finished.", ReportBuilder.Build(later, DateTime.Now));
+    }
+
+    [Fact]
+    public void History_does_not_grow_forever()
+    {
+        for (var i = 0; i < 100; i++) _history.Add(DateTime.Now, $"entry {i}\nsecond line");
+        Assert.Equal(40, _history.Read().Count);
+        Assert.EndsWith("entry 99 second line", _history.Read()[^1]);
+    }
 
     [Fact]
     public async Task Runs_checks_asks_a_question_then_answers()
@@ -38,7 +61,7 @@ public class SessionTests
         await session.SendAsync("I'm Bobby, email bobby@example.com", default);
 
         Assert.DoesNotContain("bobby", _ai.Requests[^1].ToJsonString(), StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("bobby", ReportBuilder.Build(session.Log, 0, DateTime.Now), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("bobby", ReportBuilder.Build(session, DateTime.Now), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -93,18 +116,17 @@ public class SessionTests
     public async Task Report_works_without_the_ai_and_survives_a_broken_check()
     {
         var broken = new FakeCheck("crashes", "") { Error = "no access" };
-        var session = new HelperSession(_ai, [_check, broken], [_fix], _ui, new Redactor("bobby"), new HelperConfig());
+        var session = Session(broken);
         session.RecordFix(_fix, new FixResult(true, "Paused."));
         await session.RunRemainingChecksAsync(default);
         await session.RunRemainingChecksAsync(default);
 
-        var report = ReportBuilder.Build(session.Log, 0.0123, DateTime.Now);
+        var report = ReportBuilder.Build(session, DateTime.Now);
         Assert.Empty(_ai.Requests);
         Assert.Equal(1, _check.Runs);
         Assert.Contains("C: has space", report);
         Assert.Contains("This check failed: no access", report);
         Assert.Contains("Paused.", report);
-        Assert.Contains("$0.0123", report);
     }
 
     private static string Answer(string fix = "none") => new JsonObject

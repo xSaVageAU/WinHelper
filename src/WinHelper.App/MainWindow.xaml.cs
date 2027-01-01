@@ -33,7 +33,8 @@ public partial class MainWindow : Window, ISessionUi
     }
 
     private HelperSession NewSession() => new(new OpenRouterClient(Http, _config), Toolbox.Checks, Toolbox.Fixes, this,
-        new Redactor(Environment.UserName, Environment.MachineName), _config);
+        new Redactor(Environment.UserName, Environment.MachineName), _config,
+        new History(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinHelper", "history.txt")));
 
     private void Show(Page page)
     {
@@ -149,8 +150,12 @@ public partial class MainWindow : Window, ISessionUi
         _session.RecordFix(fix, result);
 
         var page = new Page(result.Worked ? "Done" : "That didn't work", result.Summary);
-        if (result.RestartNeeded) page.Note("Save anything you have open before you restart. You can close this app.");
-        if (result.Worked)
+        if (result.RestartNeeded && result.Worked)
+        {
+            page.Note("Save anything you have open, then restart from the Start menu. If the problem comes back, even weeks later, open this app again. It remembers what we tried.")
+                .Button("OK, I'll restart", Close, main: true);
+        }
+        else if (result.Worked)
         {
             page.Button("That sorted it", ShowSorted, main: true);
             page.Button("It's still happening", () => _ = WorkAsync(ct => _session.SendAsync("The fix ran, but the problem is still happening.", ct)));
@@ -189,7 +194,7 @@ public partial class MainWindow : Window, ISessionUi
         {
             await _session.RunRemainingChecksAsync(ct);
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), $"WinHelper report {DateTime.Now:yyyy-MM-dd HHmm}.txt");
-            await File.WriteAllTextAsync(path, ReportBuilder.Build(_session.Log, _session.Cost, DateTime.Now), ct);
+            await File.WriteAllTextAsync(path, ReportBuilder.Build(_session, DateTime.Now), ct);
             Show(new Page("Your report is ready", $"It's on your desktop, called \"{Path.GetFileName(path)}\". Send that file to {_helper}.")
                 .Note("It has details about your PC and what we tried. It doesn't include your personal files or passwords.")
                 .Button("Show me the file", () => OpenExplorer($"/select,\"{path}\""), main: true)

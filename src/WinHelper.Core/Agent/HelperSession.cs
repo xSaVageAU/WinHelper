@@ -33,17 +33,22 @@ public sealed class HelperSession
     private readonly Redactor _redactor;
     private readonly JsonArray _messages;
     private readonly JsonArray _tools;
+    private readonly History _history;
     private readonly List<LogEntry> _log = [];
 
-    public HelperSession(IAiClient ai, IReadOnlyList<ICheck> checks, IReadOnlyList<IFix> fixes, ISessionUi ui, Redactor redactor, HelperConfig config)
+    public HelperSession(IAiClient ai, IReadOnlyList<ICheck> checks, IReadOnlyList<IFix> fixes, ISessionUi ui, Redactor redactor, HelperConfig config, History history)
     {
-        (_ai, _checks, _fixes, _ui, _redactor) = (ai, checks, fixes, ui, redactor);
-        _messages = [Message("system", Prompt.Build(config, fixes, DateTime.Now))];
+        (_ai, _checks, _fixes, _ui, _redactor, _history) = (ai, checks, fixes, ui, redactor, history);
+        Earlier = history.Read();
+        _messages = [Message("system", Prompt.Build(config, fixes, Earlier, DateTime.Now))];
         _tools = ToolSchemas.Build(checks, fixes);
     }
 
     /// <summary>Everything that happened, already redacted, for the report.</summary>
     public IReadOnlyList<LogEntry> Log => _log;
+
+    /// <summary>What happened the last few times the app was used.</summary>
+    public IReadOnlyList<string> Earlier { get; }
 
     public double Cost { get; private set; }
 
@@ -62,6 +67,7 @@ public sealed class HelperSession
         var what = undone ? "Undid" : "Ran";
         var text = _redactor.Clean($"{(result.Worked ? "Finished" : "Did not work")}: {result.Summary}\n{result.Details}".Trim());
         Record(EntryKind.Fix, $"{what}: {fix.Title}", text);
+        _history.Add(DateTime.Now, $"{what} the fix {fix.Id}. {(result.Worked ? "It finished." : "It did not work.")}");
         _messages.Add(Message("user", $"[From the app] {what} the fix {fix.Id}. {Limit(text)}"));
     }
 
@@ -182,6 +188,7 @@ public sealed class HelperSession
         var steps = a.Steps.Count == 0 ? "" : "\nSteps:\n" + string.Join("\n", a.Steps.Select((s, i) => $"{i + 1}. {s}"));
         var fix = a.Fix is null ? "" : $"\nSuggested fix: {a.Fix.Title}";
         Record(EntryKind.Answer, a.Headline, $"{a.Explanation}{steps}{fix}\nConfidence: {a.Confidence}");
+        _history.Add(DateTime.Now, $"Told them: {a.Headline}");
         return a;
     }
 

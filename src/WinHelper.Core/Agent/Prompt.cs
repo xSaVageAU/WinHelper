@@ -4,7 +4,7 @@ namespace WinHelper.Core.Agent;
 
 internal static class Prompt
 {
-    public static string Build(HelperConfig config, IEnumerable<IFix> fixes, DateTime now)
+    public static string Build(HelperConfig config, IEnumerable<IFix> fixes, IReadOnlyList<string> earlier, DateTime now)
     {
         var helper = config.HelperOr("the friend who helps with this PC");
         var text = new StringBuilder($"""
@@ -54,6 +54,11 @@ internal static class Prompt
         foreach (var fix in fixes) text.AppendLine($"- {fix.Id}: {fix.AiDescription}");
         if (!string.IsNullOrWhiteSpace(config.PcNotes))
             text.AppendLine().AppendLine($"Notes about this PC from {helper}:").AppendLine(config.PcNotes.Trim());
+        if (earlier.Count > 0)
+        {
+            text.AppendLine().AppendLine("Earlier uses of this app on this PC. If the same problem is back after a fix, that fix didn't solve it, so don't suggest it again:");
+            foreach (var line in earlier) text.AppendLine($"- {line}");
+        }
         return text.ToString();
     }
 }

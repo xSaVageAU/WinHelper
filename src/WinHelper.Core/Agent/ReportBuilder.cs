@@ -5,8 +5,9 @@ namespace WinHelper.Core.Agent;
 /// <summary>Writes the report for the helper: the story first, then the technical details.</summary>
 public static class ReportBuilder
 {
-    public static string Build(IReadOnlyList<LogEntry> log, double cost, DateTime now)
+    public static string Build(HelperSession session, DateTime now)
     {
+        var log = session.Log;
         var text = new StringBuilder();
         text.AppendLine($"WinHelper report, {now:yyyy-MM-dd HH:mm}");
         text.AppendLine("Names, emails and account IDs were removed where the app could spot them.");
@@ -20,13 +21,19 @@ public static class ReportBuilder
             text.AppendLine(Indent(e.Text)).AppendLine();
         }
 
+        if (session.Earlier.Count > 0)
+        {
+            Heading(text, "EARLIER TIMES THE APP WAS USED");
+            foreach (var line in session.Earlier) text.AppendLine(line);
+        }
+
         Heading(text, "TECHNICAL DETAILS");
         foreach (var e in log.Where(e => e.Kind == EntryKind.Check))
         {
             text.AppendLine($"--- {e.Title} ({e.When:HH:mm}) ---");
             text.AppendLine(e.Text.TrimEnd()).AppendLine();
         }
-        if (cost > 0) text.AppendLine(FormattableString.Invariant($"AI cost for this session: ${cost:0.0000}"));
+        if (session.Cost > 0) text.AppendLine(FormattableString.Invariant($"AI cost for this session: ${session.Cost:0.0000}"));
         return text.ToString();
     }
 
