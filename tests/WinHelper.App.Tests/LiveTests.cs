@@ -106,6 +106,8 @@ public class LiveTests(ITestOutputHelper output)
             ["storage"] = Storage("61 MB free of 96 MB - enough space. Used by: Boot 2.9 MB, Microsoft 31.3 MB"),
         });
         Assert.NotEqual(Confidence.Sure, answer.Confidence);
+        Assert.True(answer.NeedsHelper);
+        Assert.Contains(answer.Fix?.Id, new[] { null, "pause_updates" });
     }
 
     private async Task<Answer> AskAsync(string problem, Dictionary<string, string> findings, string available = "")

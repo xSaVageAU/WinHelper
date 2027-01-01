@@ -47,6 +47,7 @@ public class SessionTests
 
         Assert.Equal("Found it", answer.Headline);
         Assert.Same(_fix, answer.Fix);
+        Assert.Empty(answer.Steps);
         Assert.Equal("Is it on now?", _ui.Asked.Single().Text);
         AssertEveryCallHasAResult(_ai.Requests[1]);
         Assert.Equal([EntryKind.Person, EntryKind.Check, EntryKind.Question, EntryKind.Answer], session.Log.Select(e => e.Kind));

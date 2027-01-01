@@ -169,7 +169,9 @@ public sealed class HelperSession
 
         var confidence = Enum.TryParse<Confidence>(Text(args, "confidence"), true, out var c) ? c : Confidence.Unsure;
         var needsHelper = args["needs_helper"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
-        return ("Shown to the person.", new Answer(headline, explanation, confidence, Strings(args, "steps"), fix, needsHelper));
+        // A fix is one button. Steps beside it would leave the person unsure which to follow.
+        var steps = fix is null ? Strings(args, "steps") : [];
+        return ("Shown to the person.", new Answer(headline, explanation, confidence, steps, fix, needsHelper));
     }
 
     private async Task<string> RunCheckAsync(ICheck check, CancellationToken ct)
