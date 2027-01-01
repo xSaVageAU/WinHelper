@@ -1,0 +1,25 @@
+name: Try the real AI
+
+# Spends a little OpenRouter credit, so it only runs when someone starts it.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Check there is a key
+        run: if (-not $env:KEY) { throw "Add a repository secret called OPENROUTER_API_KEY first." }
+        env:
+          KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      - name: Ask the real AI
+        run: dotnet test tests/WinHelper.App.Tests --filter "Speed=Live" --logger "console;verbosity=detailed"
+        env:
+          WINHELPER_LIVE_KEY: ${{ secrets.OPENROUTER_API_KEY }}

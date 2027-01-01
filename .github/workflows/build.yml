@@ -19,7 +19,7 @@ jobs:
       - name: Test the logic
         run: dotnet test tests/WinHelper.Core.Tests
       - name: Test on real Windows
-        run: dotnet test tests/WinHelper.App.Tests --filter "Speed!=Slow" --logger "console;verbosity=detailed"
+        run: dotnet test tests/WinHelper.App.Tests --filter "Speed!=Slow&Speed!=Live" --logger "console;verbosity=detailed"
         env:
           WINHELPER_TEST_OUTPUT: ${{ github.workspace }}\out\test
       - uses: actions/upload-artifact@v5

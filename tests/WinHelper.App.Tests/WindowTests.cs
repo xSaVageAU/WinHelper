@@ -12,12 +12,13 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using WinHelper.Core;
+using Xunit.Abstractions;
 
 namespace WinHelper.App.Tests;
 
 /// <summary>Clicks through the real window on a real PC, with a stand-in for the AI service.</summary>
 [Collection("pc")]
-public class WindowTests
+public class WindowTests(ITestOutputHelper output)
 {
     [BuildMachineFact]
     public void Someone_can_go_from_a_problem_to_a_fix_and_a_report() => OnUiThread(async () =>
@@ -78,6 +79,37 @@ public class WindowTests
         await Find(window, "Make a report for your helper", inPage: true);
         await Shot(window, "10-not-set-up");
         window.Close();
+    });
+
+    /// <summary>The real window, real checks on this machine and the real AI. Stops before running any fix.</summary>
+    [LiveFact, Trait("Speed", "Live")]
+    public void Real_ai_answers_in_the_real_window() => OnUiThread(async () =>
+    {
+        var window = new MainWindow(LiveFactAttribute.Config);
+        window.Show();
+        await Press(window, "It's slow");
+        await Press(window, "All the time");
+        await Press(window, "In the last week");
+        await Press(window, "No, have a look");
+
+        // "Next" means the AI asked something, "Send" means it has answered.
+        for (var i = 0; i < 3000 && !Labels().Contains("Send"); i++)
+        {
+            if (Labels().Contains("Next"))
+            {
+                await Shot(window, $"live-question-{i}");
+                await Press(window, Labels().First(), inPage: true);
+            }
+            await Task.Delay(100);
+        }
+        await Shot(window, "live-answer");
+        var text = string.Join("\n", Descendants((DependencyObject)window.FindName("Screen")).OfType<TextBlock>().Select(t => t.Text));
+        output.WriteLine(text);
+        Assert.Contains("Send", Labels());
+        window.Close();
+
+        List<string> Labels() => [.. Descendants((DependencyObject)window.FindName("Screen")).OfType<Button>()
+            .Select(b => AutomationProperties.GetName(b) is { Length: > 0 } n ? n : b.Content as string ?? "")];
     });
 
     private static object? PausedUntil()
