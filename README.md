@@ -24,6 +24,7 @@ That file is ignored by git. Keep it that way.
 - **Reports** work without the AI, so they still work when the internet doesn't.
 - User names, PC names, emails and account IDs are removed where the app can spot them before anything is sent to the AI or saved in
   a report. The rest of the check results do go to the AI provider.
+- It keeps a short diary of what it said and which fixes ran in `C:\ProgramData\WinHelper\history.txt`, so it doesn't repeat itself.
 - It can't help if Windows doesn't start.
 
 ## Working on it

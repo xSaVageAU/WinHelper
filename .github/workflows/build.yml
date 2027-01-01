@@ -28,14 +28,6 @@ jobs:
           name: test-output
           path: out/test
 
-      - name: TEMP print screenshots
-        if: always()
-        shell: pwsh
-        run: |
-          Compress-Archive out/test/* shots.zip
-          $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("shots.zip"))
-          for ($i = 0; $i -lt $b.Length; $i += 4000) { "SHOT:" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i)) }
-
   repair:
     runs-on: windows-latest
     timeout-minutes: 60
@@ -59,6 +51,13 @@ jobs:
         run: |
           dotnet publish src/WinHelper.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out/WinHelper
           Copy-Item winhelper.example.json out/WinHelper
+      - name: Check the finished app opens
+        run: |
+          $app = Start-Process out/WinHelper/WinHelper.exe -PassThru
+          for ($i = 0; $i -lt 30 -and -not $app.HasExited -and $app.MainWindowTitle -ne "WinHelper"; $i++) { Start-Sleep 1; $app.Refresh() }
+          if ($app.HasExited -or $app.MainWindowTitle -ne "WinHelper") { throw "The app did not open." }
+          "Opened: $($app.MainWindowTitle)"
+          Stop-Process $app.Id
       - uses: actions/upload-artifact@v5
         with:
           name: WinHelper
