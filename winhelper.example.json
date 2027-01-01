@@ -1,0 +1,16 @@
+{
+  // Copy this file, rename the copy to winhelper.json, and keep it next to WinHelper.exe.
+  // Never share or commit the copy: it holds your key.
+
+  // An OpenRouter key with a small spending limit.
+  "apiKey": "PASTE-YOUR-OPENROUTER-KEY-HERE",
+
+  // Any OpenRouter model that supports tools.
+  "model": "anthropic/claude-haiku-5.5",
+
+  // Your name, as shown on the "Make a report for ..." button.
+  "helperName": "",
+
+  // Anything you know about this PC: parts, quirks, past problems. Sent to the AI.
+  "pcNotes": ""
+}

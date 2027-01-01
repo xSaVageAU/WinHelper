@@ -1,0 +1,9 @@
+bin/
+obj/
+out/
+.vs/
+*.user
+
+# Holds the API key and notes about a real person's PC. Never commit it.
+winhelper.json
+WinHelper report*.txt
