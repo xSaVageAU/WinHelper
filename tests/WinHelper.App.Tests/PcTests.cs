@@ -83,6 +83,22 @@ public class PcTests(ITestOutputHelper output)
         Assert.True(result.Worked, result.ToString());
     }
 
+    [BuildMachineFact, Trait("Speed", "Slow")]
+    public async Task Windows_files_can_be_repaired()
+    {
+        var steps = new List<string>();
+        var result = await new RepairWindowsFiles().RunAsync(new SyncProgress(steps));
+        output.WriteLine($"{result}\n{string.Join("\n", steps.Distinct())}");
+        Assert.True(result.Worked, result.ToString());
+        Assert.Contains(steps, s => s.StartsWith("Step 1") && s.Contains('%'));
+        Assert.Contains(steps, s => s.StartsWith("Step 2") && s.Contains('%'));
+    }
+
+    private sealed class SyncProgress(List<string> steps) : IProgress<string>
+    {
+        public void Report(string value) => steps.Add(value);
+    }
+
     internal static void Save(string name, string text)
     {
         if (Environment.GetEnvironmentVariable("WINHELPER_TEST_OUTPUT") is not { Length: > 0 } folder) return;

@@ -12,15 +12,19 @@ internal sealed class NetworkCheck() : PcCheck("network", "Testing your internet
     protected override async Task ReadAsync(Sections s, CancellationToken ct)
     {
         var adapters = NetworkInterface.GetAllNetworkInterfaces()
-            .Where(n => n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) && n.OperationalStatus == OperationalStatus.Up).ToList();
+            .Where(n => n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) && n.OperationalStatus == OperationalStatus.Up
+                // Windows lists its own filters as extra adapters, e.g. "...-QoS Packet Scheduler-0000".
+                && !n.Description.EndsWith("-0000", StringComparison.Ordinal)).ToList();
         s.Add("Connected adapters", () => Sections.Lines(adapters.Select(a => $"{a.Description} ({a.NetworkInterfaceType}, {a.Speed / 1_000_000} Mbps)")));
 
         var router = adapters.SelectMany(a => a.GetIPProperties().GatewayAddresses).Select(g => g.Address)
             .FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !a.Equals(IPAddress.Any));
+        var routerTest = router is null ? Task.FromResult("NOT FOUND") : PingAsync(router, ct);
+        var internetTest = PingAsync(IPAddress.Parse("1.1.1.1"), ct);
         var tests = new List<string>
         {
-            "Router: " + (router is null ? "NOT FOUND" : await PingAsync(router, ct)),
-            "Internet: " + await PingAsync(IPAddress.Parse("1.1.1.1"), ct),
+            "Router: " + await routerTest,
+            "Internet: " + await internetTest,
             "Website name lookup: " + await TryAsync(async () => (await Dns.GetHostAddressesAsync("www.microsoft.com", ct)).Length > 0),
             "Microsoft connection test: " + await TryAsync(async () =>
             {

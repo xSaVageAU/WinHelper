@@ -38,12 +38,40 @@ internal abstract class PcFix(string id, string title, string whatItDoes, string
         catch (Exception e) { return new FixResult(false, "Something got in the way, so it didn't finish.", e.Message); }
     }
 
-    /// <summary>TiWorker is the process that installs updates. Changing update files while it works could break Windows.</summary>
-    protected static string? IfWindowsIsInstalling()
+    /// <summary>Changing update files while Windows is installing could break it.</summary>
+    protected static string? IfWindowsIsInstalling() =>
+        UpdateInstallerIsBusy() || ServicingIsWorking() ? "Windows is busy installing something right now. Leave it on and try again in an hour." : null;
+
+    private static bool UpdateInstallerIsBusy()
     {
-        var workers = Process.GetProcessesByName("TiWorker");
-        foreach (var w in workers) w.Dispose();
-        return workers.Length > 0 ? "Windows is busy installing something right now. Leave it on and try again in an hour." : null;
+        dynamic session = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.Session", throwOnError: true)!)!;
+        return session.CreateUpdateInstaller().IsBusy;
+    }
+
+    /// <summary>
+    /// TiWorker does the installing, but it also sits idle for minutes after anything asks it a question, including
+    /// this app's own checks. So what counts is whether it is using the processor, not whether it is there.
+    /// </summary>
+    private static bool ServicingIsWorking()
+    {
+        var before = Time();
+        if (before is null) return false;
+        Thread.Sleep(2000);
+        return Time() is { } after && after - before > TimeSpan.FromMilliseconds(200);
+
+        static TimeSpan? Time()
+        {
+            TimeSpan? total = null;
+            foreach (var worker in Process.GetProcessesByName("TiWorker"))
+            {
+                using (worker)
+                {
+                    try { total = (total ?? TimeSpan.Zero) + worker.TotalProcessorTime; }
+                    catch (InvalidOperationException) { } // It closed while we were looking.
+                }
+            }
+            return total;
+        }
     }
 }
 

@@ -40,6 +40,7 @@ public class AnalysisTests
         [
             "2026-12-20 22:01:00, Info                  CBS    Nothing interesting",
             .. Enumerable.Range(0, 500).Select(i => $"2026-12-20 22:02:{i % 60:00}, Error                 CSI    000{i} (F) Same thing again"),
+            "2026-12-20 22:03:00, Info                  CBS    Failed to internally open package. [HRESULT = 0x800f0805 - CBS_E_INVALID_PACKAGE]",
             "2026-12-20 22:17:00, Info                  CBS    SpaceCheck: Insufficient free space",
             "2026-12-20 22:17:01, Error                 CBS    ServicingBootFiles failed. Error = 0x70",
         ]);
@@ -50,6 +51,7 @@ public class AnalysisTests
         Assert.Contains("did not have enough free space for the update: seen 1x, first 2026-12-20 22:17:00", text);
         Assert.Equal(1, text.Split("Same thing again").Length - 1);
         Assert.DoesNotContain("Nothing interesting", text);
+        Assert.DoesNotContain("0x800f0805", text);
     }
 
     [Fact]

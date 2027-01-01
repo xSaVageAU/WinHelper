@@ -12,35 +12,54 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - name: Test the logic
         run: dotnet test tests/WinHelper.Core.Tests
       - name: Test on real Windows
-        run: dotnet test tests/WinHelper.App.Tests --logger "console;verbosity=detailed"
+        run: dotnet test tests/WinHelper.App.Tests --filter "Speed!=Slow" --logger "console;verbosity=detailed"
         env:
           WINHELPER_TEST_OUTPUT: ${{ github.workspace }}\out\test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: test-output
           path: out/test
 
+      - name: TEMP print screenshots
+        if: always()
+        shell: pwsh
+        run: |
+          Compress-Archive out/test/* shots.zip
+          $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("shots.zip"))
+          for ($i = 0; $i -lt $b.Length; $i += 4000) { "SHOT:" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i)) }
+
+  repair:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Test the long repair fix
+        run: dotnet test tests/WinHelper.App.Tests --filter "Speed=Slow" --logger "console;verbosity=detailed"
+
   app:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - name: Build the app
         run: |
           dotnet publish src/WinHelper.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out/WinHelper
           Copy-Item winhelper.example.json out/WinHelper
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: WinHelper
           path: out/WinHelper

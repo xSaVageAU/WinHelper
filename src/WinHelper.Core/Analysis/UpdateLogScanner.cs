@@ -27,6 +27,13 @@ public sealed partial class UpdateLogScanner
         ("Startup: Rolling back", "The update failed during restart and was undone"),
     ];
 
+    /// <summary>Lines that look like failures but appear on healthy PCs all the time.</summary>
+    private static readonly string[] Noise =
+    [
+        "ERROR_NO_IMPERSONATION_TOKEN", "CBS_E_INVALID_PACKAGE", "0x800f0805", "CBS_E_NOT_APPLICABLE", "0x800f081e",
+        "CurrentBuildNumber from the registry", "Failed compressing file",
+    ];
+
     private readonly Dictionary<string, (int Count, string First, string Last, string Example)> _signs = [];
     private readonly LinkedList<string> _errors = [];
     private readonly Dictionary<string, LinkedListNode<string>> _seen = [];
@@ -67,8 +74,9 @@ public sealed partial class UpdateLogScanner
     }
 
     private static bool LooksLikeError(string line) =>
-        line.Contains(", Error ", StringComparison.Ordinal) ||
-        (line.Contains("fail", StringComparison.OrdinalIgnoreCase) && FailureCode().IsMatch(line));
+        (line.Contains(", Error ", StringComparison.Ordinal) ||
+            (line.Contains("fail", StringComparison.OrdinalIgnoreCase) && FailureCode().IsMatch(line))) &&
+        !Noise.Any(n => line.Contains(n, StringComparison.OrdinalIgnoreCase));
 
     private void KeepError(string line)
     {
